@@ -22,9 +22,15 @@ from .config import LLM_MODELS
 
 OPENAI_URL = "https://api.openai.com/v1/chat/completions"
 GEMINI_URL = "https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent"
+GEMINI_MODELS_URL = "https://generativelanguage.googleapis.com/v1beta/models"
 
 DEFAULT_OPENAI_MODEL = "gpt-4o-mini"
-DEFAULT_GEMINI_MODEL = "gemini-2.5-flash"
+DEFAULT_GEMINI_MODEL = "gemini-3.5-flash-lite"
+
+# Gemini 가 모델을 은퇴시키면 404 + "no longer available to new users" 가 온다.
+# (2026-12: gemini-2.5-flash) 그럴 때 차례대로 다시 시도한다.
+GEMINI_UNAVAILABLE_HINTS = ("no longer available", "not found", "is not supported",
+                            "does not exist")
 
 COLOR_MAP = {"w": theme.WHITE, "y": theme.AMBER, "r": theme.RED, "s": (226, 222, 214)}
 PUNCT_END = ",.!?…'\"”’)]}"
@@ -767,10 +773,24 @@ def call_openai(prompt: str, api_key: str, model: str = "", temperature: float =
         raise ScriptError(f"OpenAI 응답 형식이 예상과 다릅니다: {str(data)[:300]}")
 
 
-def call_gemini(prompt: str, api_key: str, model: str = "", temperature: float = 0.85) -> str:
-    if not api_key.strip():
-        raise ScriptError("Gemini API 키가 비어 있습니다. 설정 탭에서 입력하세요.")
-    model = (model or DEFAULT_GEMINI_MODEL).strip()
+def _gemini_fallbacks(model: str) -> List[str]:
+    """지금 고른 모델 뒤에 시도해 볼 Gemini 모델 목록(중복 제거)."""
+    ordered = [DEFAULT_GEMINI_MODEL] + list(LLM_MODELS.get("gemini") or [])
+    out: List[str] = []
+    for m in ordered:
+        m = (m or "").strip()
+        if m and m != model and m not in out:
+            out.append(m)
+    return out
+
+
+def _model_unavailable(err: Exception) -> bool:
+    """모델 이름 때문에 실패한 오류인가(키·한도·네트워크 문제와 구분)."""
+    text = str(err).lower()
+    return ("404" in text) or any(h in text for h in GEMINI_UNAVAILABLE_HINTS)
+
+
+def _call_gemini_once(prompt: str, api_key: str, model: str, temperature: float) -> str:
     url = GEMINI_URL.format(model=model) + f"?key={api_key.strip()}"
     payload = {
         "contents": [{"role": "user", "parts": [{"text": prompt}]}],
@@ -797,6 +817,86 @@ def call_gemini(prompt: str, api_key: str, model: str = "", temperature: float =
         return "".join(p.get("text", "") for p in parts if isinstance(p, dict))
     except Exception:
         raise ScriptError(f"Gemini 응답 형식이 예상과 다릅니다: {str(data)[:300]}")
+
+
+def _discover_gemini_models(api_key: str) -> List[str]:
+    """키로 쓸 수 있는 Gemini 모델 이름을 API 에서 직접 받아 온다.
+
+    이름을 모르는 채로 또 404 를 맞지 않게 하는 마지막 안전장치.
+    대본용으로 쓸 만한 것(flash-lite → flash → 나머지) 순서로 돌려준다.
+    """
+    try:
+        r = requests.get(GEMINI_MODELS_URL, params={"key": api_key.strip(), "pageSize": 200},
+                         timeout=30)
+    except requests.RequestException:
+        return []
+    if r.status_code >= 400:
+        return []
+    try:
+        data = r.json()
+    except Exception:
+        return []
+    names: List[str] = []
+    for m in (data.get("models") or []):
+        if not isinstance(m, dict):
+            continue
+        methods = m.get("supportedGenerationMethods") or []
+        if "generateContent" not in methods:
+            continue
+        name = str(m.get("name") or "").replace("models/", "").strip()
+        if not name.startswith("gemini"):
+            continue
+        if any(x in name for x in ("embedding", "image", "tts", "audio", "live")):
+            continue
+        names.append(name)
+
+    def rank(n: str) -> int:
+        if "flash-lite" in n:
+            return 0
+        if "flash" in n:
+            return 1
+        return 2
+
+    return sorted(names, key=lambda n: (rank(n), n))
+
+
+def call_gemini_model(prompt: str, api_key: str, model: str = "",
+                      temperature: float = 0.85,
+                      log=None) -> Tuple[str, str]:
+    """Gemini 로 대본을 쓰고 (본문, 실제 사용한 모델) 을 돌려준다.
+
+    고른 모델이 신규 사용자에게 막혔을 때(404 · no longer available)에는
+    gemini-3.5-flash-lite 부터 차례대로 다시 시도하고, 그래도 모두 막히면
+    API 의 모델 목록에서 쓸 수 있는 모델을 받아 한 번 더 시도한다.
+    """
+    if not api_key.strip():
+        raise ScriptError("Gemini API 키가 비어 있습니다. 설정 탭에서 입력하세요.")
+    model = (model or DEFAULT_GEMINI_MODEL).strip()
+    queue: List[str] = [model] + _gemini_fallbacks(model)
+    tried: List[str] = []
+    last: Optional[Exception] = None
+    while queue:
+        m = queue.pop(0)
+        if m in tried:
+            continue
+        tried.append(m)
+        try:
+            return _call_gemini_once(prompt, api_key, m, temperature), m
+        except ScriptError as e:
+            last = e
+            if not _model_unavailable(e):
+                raise
+            if not queue:
+                queue.extend(n for n in _discover_gemini_models(api_key) if n not in tried)
+            if queue and log:
+                log(f"Gemini 모델 '{m}' 을(를) 쓸 수 없어 '{queue[0]}' 로 다시 시도합니다.")
+            if queue:
+                time.sleep(0.5)
+    raise last or ScriptError("Gemini 대본 생성에 실패했습니다.")
+
+
+def call_gemini(prompt: str, api_key: str, model: str = "", temperature: float = 0.85) -> str:
+    return call_gemini_model(prompt, api_key, model, temperature)[0]
 
 
 # --------------------------------------------------------------------------- 데모
@@ -848,7 +948,7 @@ def generate_episode(topic: str, cfg=None, log=None) -> Episode:
     if len(topic) < 2:
         raise ScriptError("주제를 한 줄로 입력해 주세요. 예: 비 오는 날 유독 졸린 이유")
     provider = (getattr(cfg, "llm_provider", "demo") or "demo").lower()
-    model = getattr(cfg, "llm_model", "") or ""
+    model = getattr(cfg, "model_name", "") or getattr(cfg, "llm_model", "") or ""
     if provider == "demo":
         if log:
             log("데모 대본으로 만듭니다 (키 불필요). 실제 업로드에는 OpenAI·Gemini 대본을 권장합니다.")
@@ -863,7 +963,8 @@ def generate_episode(topic: str, cfg=None, log=None) -> Episode:
             if provider == "openai":
                 text = call_openai(prompt, cfg.openai_api_key, model, cfg.script_temp)
             elif provider == "gemini":
-                text = call_gemini(prompt, cfg.gemini_api_key, model, cfg.script_temp)
+                text, model = call_gemini_model(prompt, cfg.gemini_api_key, model,
+                                                cfg.script_temp, log=log)
             else:
                 raise ScriptError(f"알 수 없는 대본 제공자: {provider}")
             data = extract_json(text)

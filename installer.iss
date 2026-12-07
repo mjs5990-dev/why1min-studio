@@ -1,4 +1,4 @@
-﻿; Why1Min Studio v1.3 설치 파일 스크립트 (Inno Setup 6)
+﻿; Why1Min Studio v1.3.1 설치 파일 스크립트 (Inno Setup 6)
 ; 빌드:  "C:\Program Files (x86)\Inno Setup 6\ISCC.exe" installer.iss
 ; 결과:  dist\installer\Why1Min_Studio_Setup.exe
 ; 전제:  .github/workflows/build-exe.yml 이 만든 dist_embed\ 폴더
@@ -13,7 +13,7 @@
 
 #define AppName "Why1Min Studio"
 #define AppNameKo "왜 그런지 1분 스튜디오"
-#define AppVersion "1.3"
+#define AppVersion "1.3.1"
 #define AppPublisher "Why1Min Studio"
 #define AppPython "pythonw.exe"
 
@@ -23,7 +23,7 @@ AppName={#AppName}
 AppVersion={#AppVersion}
 AppVerName={#AppName} {#AppVersion}
 AppPublisher={#AppPublisher}
-VersionInfoVersion=1.3.0.0
+VersionInfoVersion=1.3.1.0
 VersionInfoDescription={#AppName} 설치 프로그램
 DefaultDirName={localappdata}\Why1MinStudio
 DefaultGroupName={#AppName}

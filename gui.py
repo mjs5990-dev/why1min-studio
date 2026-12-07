@@ -36,7 +36,8 @@ except Exception as e:  # pragma: no cover - GUI가 없는 환경
 from why1min import __version__, assets_dir, ffmpeg_util
 from why1min.audio import BGM_PRESET_ORDER, BGM_PRESETS
 from why1min.config import (COST_TABLE, EDGE_VOICES, IMAGE_MODELS, IMAGE_PROVIDERS,
-                            KEY_LINKS, LLM_MODELS, LLM_PROVIDERS, AppConfig, config_path)
+                            KEY_LINKS, LLM_MODELS, LLM_PROVIDERS, AppConfig, config_path,
+                            default_llm_model)
 from why1min.pipeline import Cancelled, PipelineError, produce
 from why1min.script_engine import Episode, ScriptError, generate_episode
 from why1min.visuals import estimate_image_cost
@@ -349,12 +350,19 @@ class StudioApp(ctk.CTk):
                           hover_color="#2e3440", font=ctk.CTkFont(FONT, 11),
                           command=lambda u=url: webbrowser.open(u)).pack(side="left", padx=(0, 6))
         r += 1
-        label("모델 (OpenAI)", r)
-        self.model_menu = ctk.CTkOptionMenu(box, values=LLM_MODELS["openai"] + LLM_MODELS["gemini"],
-                                            fg_color=CARD2, button_color=CARD2,
-                                            font=ctk.CTkFont(FONT, 12))
+        label("대본 모델", r)
+        self.model_menu = ctk.CTkComboBox(
+            box, values=LLM_MODELS["openai"] + LLM_MODELS["gemini"],
+            fg_color=CARD2, button_color=CARD2, border_color=CARD2,
+            font=ctk.CTkFont(FONT, 12))
         self.model_menu.grid(row=r, column=1, sticky="ew", padx=8, pady=4)
-        self.model_menu.set(self.cfg.llm_model or "gpt-4o-mini")
+        self.model_menu.set(self.cfg.llm_model or LLM_MODELS["demo"][0])
+        r += 1
+        ctk.CTkLabel(box, text="Gemini 대본은 gemini-3.5-flash-lite(무료 등급)를 권장합니다. "
+                              "목록에 없으면 직접 입력해도 됩니다.",
+                     font=ctk.CTkFont(FONT, 10), text_color=MUTED, justify="left",
+                     wraplength=420).grid(row=r, column=0, columnspan=2, sticky="w",
+                                          padx=8, pady=(0, 4))
         r += 1
 
         ctk.CTkLabel(box, text="음성", font=ctk.CTkFont(FONT, 13, "bold"),
@@ -537,10 +545,13 @@ class StudioApp(ctk.CTk):
         c.gemini_api_key = self.key_gemini.get().strip()
         model = self.model_menu.get().strip()
         # 고른 대본 제공자와 모델 이름이 어긋나지 않게 맞춘다
-        if c.llm_provider == "gemini" and not model.startswith("gemini"):
-            model = LLM_MODELS["gemini"][0]
+        # (CTkComboBox 라서 직접 입력한 값도 그대로 살린다)
+        if not model:
+            model = default_llm_model(c.llm_provider)
+        elif c.llm_provider == "gemini" and not model.startswith("gemini"):
+            model = default_llm_model("gemini")
         elif c.llm_provider == "openai" and not model.startswith(("gpt", "o1", "o3", "o4")):
-            model = LLM_MODELS["openai"][0]
+            model = default_llm_model("openai")
         c.llm_model = model
         c.voice = self.voice_menu.get()
         c.rate = int(self.rate_slider.get())

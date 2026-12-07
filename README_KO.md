@@ -1,4 +1,4 @@
-# Why1Min Studio v1.3
+# Why1Min Studio v1.3.1
 
 **주제 한 줄만 넣으면, '왜 그런지 1분' 쇼츠 한 편이 완성됩니다.**
 
@@ -11,7 +11,12 @@
 - 음량: **-14 LUFS** (유튜브 쇼츠 표준)
 - 길이: 30~45초 (대본 6줄)
 
-## v1.3 에서 달라진 것
+## v1.3.1 에서 달라진 것
+
+0. **Gemini 기본 대본 모델을 `gemini-3.5-flash-lite` 로 바꿨습니다.**
+   Google 이 새 키에 `gemini-2.5-flash` 를 막아(404 · no longer available to new users)
+   대본 생성이 실패하던 문제입니다. 예전 `config.json` 에 남은 모델도 켤 때 자동으로 옮기고,
+   그래도 막히면 flash 계열로 한 번씩 자동 재시도합니다. 설정 탭 이름도 `대본 모델` 로 바꿨습니다.
 
 1. **PyInstaller 를 완전히 뺐습니다.** 프로그램 안에 **공식 Python 3.12(64-bit)** 이 들어 있고,
    실행은 그 안의 `python.exe` / `pythonw.exe` 가 `app.py` 를 직접 읽어서 합니다.
@@ -72,7 +77,7 @@
 ### 대본 (택 1)
 | 방식 | 키 | 비용 | 특징 |
 |---|---|---|---|
-| Google Gemini | Gemini API 키 | 무료 한도 있음 | 가장 먼저 추천 |
+| Google Gemini (`gemini-3.5-flash-lite`) | Gemini API 키 | 무료 한도 있음 | 가장 먼저 추천 |
 | OpenAI GPT | OpenAI API 키 | 편당 1센트 미만 | 안정적 |
 | 데모 | 없음 | 무료 | 형식 확인용 |
 
@@ -213,4 +218,4 @@ src\ (저장소)\            ← 소스에서 직접 쓰는 경우
 
 ---
 
-v1.3 · 2026-12
+v1.3.1 · 2026-12

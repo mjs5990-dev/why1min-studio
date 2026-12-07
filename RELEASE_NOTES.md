@@ -1,46 +1,41 @@
-## Why1Min Studio v1.3 · PyInstaller 제거 (공식 파이썬 내장)
+## Why1Min Studio v1.3.1 · Gemini 모델 패치
 
-학교 PC 에서 나던 **`Failed to extract script from archive!`** 오류를 없애기 위해,
-v1.3 은 프로그램을 묶는 방식을 통째로 바꿨습니다.
+v1.3.0 을 새 Gemini API 키(무료 등급)로 실행하면 대본을 쓰는 단계에서 아래 오류가 났습니다.
 
-**이제 PyInstaller 를 쓰지 않습니다.**
-프로그램 안에는 파이썬 재단(python.org)이 배포하는 **공식 Python 3.12 (64-bit embeddable)** 이
-들어 있고, 실행은 그 안의 `python.exe` / `pythonw.exe` 가 직접 `app.py` 를 읽어서 합니다.
+```
+Gemini 모델을 찾지 못했습니다(404): This model models/gemini-2.5-flash is no longer
+available to new users. Please update your code to use models/gemini-3.5-flash-lite ...
+```
 
-- **아카이브를 여는 과정이 아예 없습니다** → `Failed to extract ... from archive!` 가 구조적으로 날 수 없습니다.
-- **실행 파일이 공식 서명 바이너리입니다** → 백신이 "서명 없는 PyInstaller exe" 로 막던 문제가 크게 줄어듭니다.
-  (`python.exe` 는 Python Software Foundation 서명)
-- **tkinter·tcl도 정식 파일 그대로** 들어 있어, 임시 폴더에 풀었다 지웠다 하지 않습니다.
+Google 이 새 사용자에게 `gemini-2.5-flash` 를 더 이상 열어 주지 않아서 생긴 일입니다.
+v1.3.1 은 **처음부터 `gemini-3.5-flash-lite` 를 쓰고, 예전 설정이 남아 있어도 자동으로 옮겨서** 같은 오류가 다시 나지 않게 했습니다.
+
+### 달라진 점
+- **Gemini 기본 대본 모델 = `gemini-3.5-flash-lite`** (무료 등급에서 동작)
+- **기존 `config.json` 자동 이전**: 예전에 저장된 `"llm_model": "gemini-2.5-flash"` 는 프로그램을 켤 때 `gemini-3.5-flash-lite` 로 바뀝니다. 설정 파일을 지울 필요가 없습니다.
+- **안전장치 한 겹 더**: 그래도 Gemini 가 "이 모델은 더 이상 없음(404)" 이라고 하면, 프로그램이 `gemini-3.5-flash-lite` → 다른 flash 모델 순서로 **한 번씩 자동 재시도**하고, 로그에 어떤 모델로 바꿨는지 남깁니다.
+- **설정 탭의 `모델 (OpenAI)` → `대본 모델`**: 이름을 바로잡고, 목록에서 고르거나 **직접 입력**할 수 있는 입력 상자(콤보박스)로 바꿨습니다.
+- 왼쪽 `② 방식` 에서 대본 제공자를 **Gemini** 로 고르면 대본 모델도 자동으로 `gemini-3.5-flash-lite` 로 맞춰집니다.
+- 이미지(Imagen)·음성(Edge TTS)·자막·BGM 등 나머지 기능과 설치 방식은 v1.3 과 같습니다.
+  v1.3 의 **PyInstaller 제거 · 공식 Python 3.12 내장** 방식 그대로라 `Failed to extract script from archive!` 오류도 그대로 해결된 상태입니다.
 
 ### 받는 방법
 1. 아래 **Assets** 의 `Why1Min_Studio_Setup.exe` 클릭
    (직접 링크: https://github.com/mjs5990-dev/why1min-studio/releases/latest/download/Why1Min_Studio_Setup.exe)
 2. 받은 파일 더블클릭 → 설치 마법사 진행
    - **관리자 권한 없이 설치됩니다** (`%LOCALAPPDATA%\Why1MinStudio`)
-   - v1.2 가 설치되어 있으면 그 위에 그대로 덮어 업그레이드됩니다(설정·API 키 유지).
+   - v1.3 이 설치되어 있으면 그 위에 덮어 업그레이드됩니다. **설정·API 키·최근 결과 목록은 그대로 남습니다.**
 3. 마지막 화면의 **"Why1Min Studio 바로 실행"** 체크 그대로 두고 **마침**
 
 > "Windows의 PC 보호" 창이 뜨면 → **추가 정보** → **실행**
 
-### 설치 폴더 구조 (v1.3)
-```
-%LOCALAPPDATA%\Why1MinStudio\
-  python\        ← 공식 Python 3.12 + 설치된 패키지 + tkinter
-  app\           ← app.py · gui.py · why1min\ · assets\ · tools\ffmpeg.exe
-  사용설명서.md
-  제거: 설정 → 앱 → Why1Min Studio → 제거
-```
-
-### 쓰는 방법 (v1.2 와 동일)
-- 주제 한 줄 → 대본·이미지·음성·자막 → 1080×1920 쇼츠 MP4 자동 제작
-- AI 대본: 데모(무료) / OpenAI / Gemini 선택
-- 이미지: 내장 샘플 4장 / 내 PC 폴더 / OpenAI / Gemini Imagen
-- 음성: Edge TTS 한국어 남녀 5종, 속도·피치 조절
-- BGM·효과음·자막 크기·브랜드 문구 조절, 업로드용 제목·설명·태그 복사
-- 렌더 완료 후 결과 폴더 바로 열기
+### 확인 방법
+- 설정 탭 → **대본 모델** 이 `gemini-3.5-flash-lite` 로 보이는지
+- 왼쪽 `② 방식` → 대본 제공자 **Gemini** 선택 → 주제 입력 → **대본만 만들기**
+- 로그에 `gemini · gemini-3.5-flash-lite 로 대본을 쓰는 중...` 이 지나가고 대본이 나오면 정상입니다.
 
 ### 참고
-- 설정·API 키: `%APPDATA%\Why1MinStudio\config.json`
+- 설정·API 키: `%APPDATA%\Why1MinStudio\config.json` (덮어쓰기 설치해도 유지)
 - 결과물: 기본 `내 PC\Videos\Why1Min\`
 - 문제 발생 시 `%APPDATA%\Why1MinStudio\error.log` 확인
 - 64비트 Windows 전용입니다.

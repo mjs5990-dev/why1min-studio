@@ -17,8 +17,9 @@ Python 설치, pip, ffmpeg 설치 모두 필요 없습니다. 폰트·샘플 이
 
 > v1.1 의 단일 exe(`Why1Min_Studio.exe`)와 v1.2 의 onedir exe 는 결국 PyInstaller 가 만든
 > 부트로더라서, 학교 PC 에서 `Failed to extract script from archive!` 로 막힐 수 있었습니다.
-> **v1.3 은 PyInstaller 를 완전히 빼고 공식 python.org 의 Python 3.12(embeddable)를 설치해
-> `python\pythonw.exe app\app.py` 로 실행**합니다. 아카이브를 여는 과정이 없습니다.
+> **v1.3.1 은 Gemini 기본 모델을 `gemini-3.5-flash-lite` 로 올린 패치입니다.** 설치 방식은 v1.3 과 같이
+> PyInstaller 를 완전히 빼고 공식 python.org 의 Python 3.12(embeddable)를 설치해
+> `python\pythonw.exe app\app.py` 로 실행합니다. 아카이브를 여는 과정이 없습니다.
 > [v1.1](https://github.com/mjs5990-dev/why1min-studio/releases/tag/v1.1) · [v1.2](https://github.com/mjs5990-dev/why1min-studio/releases/tag/v1.2) 릴리스는 그대로 남아 있습니다.
 
 ## 처음 실행할 때
@@ -66,7 +67,7 @@ python app.py
 7. `ISCC.exe installer.iss` 로 **`dist\installer\Why1Min_Studio_Setup.exe`** 생성
 8. **`/VERYSILENT` 무인 설치 후** 설치본의 `python\python.exe app\app.py --smoke-test` 와
    `pythonw.exe` 실행까지 검증 (한글 경로 설치도 정보용으로 확인)
-9. 성공하면 **Release `v1.3`** 에 `Why1Min_Studio_Setup.exe` 업로드 + `releases/latest` HTTP 200 확인
+9. 성공하면 **Release `v1.3.1`** 에 `Why1Min_Studio_Setup.exe` 업로드 + `releases/latest` HTTP 200 확인
 
 로컬 빌드 (Windows): `build-exe.yml` 의 단계를 PowerShell 에서 그대로 실행하면 됩니다(워크플로 스크립트 참고).
 

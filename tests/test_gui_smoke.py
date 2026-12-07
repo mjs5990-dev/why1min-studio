@@ -31,7 +31,7 @@ def _install_stubs(monkeypatch):
         setattr(ctk, fn, lambda *a, **k: None)
     for name in ("CTkFrame", "CTkLabel", "CTkButton", "CTkTextbox", "CTkOptionMenu",
                  "CTkProgressBar", "CTkSwitch", "CTkSlider", "CTkEntry", "CTkTabview",
-                 "CTkScrollableFrame", "CTkFont"):
+                 "CTkScrollableFrame", "CTkFont", "CTkComboBox"):
         setattr(ctk, name, _Widget)
     monkeypatch.setitem(sys.modules, "customtkinter", ctk)
 

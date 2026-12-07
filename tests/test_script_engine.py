@@ -128,3 +128,76 @@ def test_last_scene_is_cta_not_reveal():
     assert ep.scenes[-1].cta and not ep.scenes[-1].reveal
     assert ep.scenes[-1].big
     assert any(s.reveal for s in ep.scenes[:-1])
+
+
+def test_default_gemini_model_is_35_flash_lite():
+    assert se.DEFAULT_GEMINI_MODEL == "gemini-3.5-flash-lite"
+
+
+def test_gemini_retired_model_falls_back(monkeypatch):
+    """gemini-2.5-flash 404 → gemini-3.5-flash-lite 로 한 번 더 시도."""
+    seen = []
+
+    def fake_post(url, provider, headers, payload, timeout=180):
+        seen.append(url)
+        if "models/gemini-2.5-flash:" in url:
+            raise se.ScriptError(
+                "Gemini 모델을 찾지 못했습니다(404). 모델 이름을 확인하세요.\n"
+                "This model models/gemini-2.5-flash is no longer available to new users.")
+        return {"candidates": [{"content": {"parts": [{"text": "{\"ok\": 1}"}]}}]}
+
+    monkeypatch.setattr(se, "_post", fake_post)
+    monkeypatch.setattr(se.time, "sleep", lambda *_: None)
+    text, used = se.call_gemini_model("p", "key", "gemini-2.5-flash")
+    assert used == "gemini-3.5-flash-lite"
+    assert "gemini-3.5-flash-lite" in seen[-1]
+    assert len(seen) == 2
+    assert se.call_gemini("p", "key", "gemini-2.5-flash").startswith("{")
+
+
+def test_gemini_auth_error_is_not_retried(monkeypatch):
+    seen = []
+
+    def fake_post(url, provider, headers, payload, timeout=180):
+        seen.append(url)
+        raise se.ScriptError("Gemini API 키가 올바르지 않습니다(401). 설정 탭에서 확인하세요.")
+
+    monkeypatch.setattr(se, "_post", fake_post)
+    with pytest.raises(se.ScriptError):
+        se.call_gemini_model("p", "bad", "gemini-2.5-flash")
+    assert len(seen) == 1
+
+
+def test_gemini_discovers_model_when_all_names_fail(monkeypatch):
+    """이름을 모두 모르는 모델로 바꿔도, API 모델 목록에서 골라 한 번 더 시도한다."""
+    seen = []
+
+    def fake_post(url, provider, headers, payload, timeout=180):
+        seen.append(url)
+        raise se.ScriptError(
+            "Gemini 모델을 찾지 못했습니다(404). 모델 이름을 확인하세요.\n"
+            "This model is no longer available to new users.")
+
+    monkeypatch.setattr(se, "_post", fake_post)
+    monkeypatch.setattr(se.time, "sleep", lambda *_: None)
+    monkeypatch.setattr(se, "_discover_gemini_models",
+                        lambda key: ["gemini-9.9-flash-lite", "gemini-9.9-pro"])
+    # 목록에서 받은 모델도 fake_post 가 404 를 내므로 최종적으로 실패해야 한다
+    with pytest.raises(se.ScriptError):
+        se.call_gemini_model("p", "key", "gemini-2.5-flash")
+    tried_models = [u.split("/models/")[1].split(":")[0] for u in seen]
+    assert "gemini-9.9-flash-lite" in tried_models
+    assert len(tried_models) == len(set(tried_models))   # 같은 모델을 두 번 부르지 않는다
+
+
+def test_gemini_discovery_success(monkeypatch):
+    def fake_post(url, provider, headers, payload, timeout=180):
+        if "gemini-9.9-flash-lite:" in url:
+            return {"candidates": [{"content": {"parts": [{"text": "{}"}]}}]}
+        raise se.ScriptError("Gemini 모델을 찾지 못했습니다(404). This model is no longer available.")
+
+    monkeypatch.setattr(se, "_post", fake_post)
+    monkeypatch.setattr(se.time, "sleep", lambda *_: None)
+    monkeypatch.setattr(se, "_discover_gemini_models", lambda key: ["gemini-9.9-flash-lite"])
+    text, used = se.call_gemini_model("p", "key", "gemini-2.5-flash")
+    assert used == "gemini-9.9-flash-lite"

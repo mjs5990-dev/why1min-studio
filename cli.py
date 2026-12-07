@@ -70,7 +70,7 @@ def main(argv=None) -> int:
     if args.llm:
         cfg.llm_provider = args.llm
         cfg.llm_model = ({"demo": "demo-writer", "openai": "gpt-4o-mini",
-                          "gemini": "gemini-2.5-flash"}).get(args.llm, cfg.llm_model)
+                          "gemini": "gemini-3.5-flash-lite"}).get(args.llm, cfg.llm_model)
     if args.images:
         cfg.image_provider = args.images
     if args.folder:

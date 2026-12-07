@@ -18,7 +18,7 @@ from typing import Any, Dict, List, Optional, Tuple
 
 APP_NAME = "Why1Min Studio"
 APP_NAME_KO = "왜 그런지 1분 스튜디오"
-VERSION = "1.3.0"
+VERSION = "1.3.1"
 
 W, H, FPS = 1080, 1920, 30
 LOUDNESS_LUFS = -14.0
@@ -33,8 +33,30 @@ LLM_PROVIDERS: Dict[str, str] = {
 LLM_MODELS: Dict[str, List[str]] = {
     "demo": ["demo-writer"],
     "openai": ["gpt-4o-mini", "gpt-4.1-mini", "gpt-4o"],
-    "gemini": ["gemini-2.5-flash", "gemini-2.5-flash-lite", "gemini-2.5-pro"],
+    # 2026-12: gemini-2.5-flash 는 신규 사용자에게 404
+    #   ("This model models/gemini-2.5-flash is no longer available to new users")
+    #   가 돌아온다. 그래서 gemini-3.5-flash-lite 를 기본 1순위로 둔다.
+    "gemini": ["gemini-3.5-flash-lite", "gemini-2.5-flash", "gemini-2.5-flash-lite", "gemini-2.5-pro"],
 }
+
+# 신규 Gemini 키에서 더 이상 쓸 수 없게 된 모델. config.json 에 남아 있으면
+# 불러올 때 1순위 모델(gemini-3.5-flash-lite)로 옮긴다.
+GEMINI_RETIRED_MODELS: set = {"gemini-2.5-flash"}
+
+
+def default_llm_model(provider: str) -> str:
+    """제공자별 기본(1순위) 대본 모델."""
+    models = LLM_MODELS.get((provider or "").strip().lower()) or ["demo-writer"]
+    return models[0]
+
+
+def migrate_gemini_model(provider: str, model: str) -> str:
+    """예전 config.json 의 은퇴한 Gemini 모델을 현재 기본 모델로 바꾼다."""
+    p = (provider or "").strip().lower()
+    m = (model or "").strip()
+    if p == "gemini" and m and m in GEMINI_RETIRED_MODELS:
+        return default_llm_model("gemini")
+    return model
 
 IMAGE_PROVIDERS: Dict[str, str] = {
     "sample": "내장 샘플 이미지 4장 (무료 · 키 불필요)",
@@ -64,7 +86,7 @@ KEY_LINKS: List[Tuple[str, str]] = [
 
 # 편당 대략 비용 (2026-12 공개 가격 기준, 실제 청구는 각 서비스 요금 페이지 기준)
 COST_TABLE: List[Tuple[str, str]] = [
-    ("대본 · Gemini 2.5 Flash", "무료 한도 안에서 대체로 $0"),
+    ("대본 · Gemini 3.5 Flash Lite", "무료 한도 안에서 대체로 $0"),
     ("대본 · OpenAI gpt-4o-mini", "약 $0.01 미만"),
     ("이미지 4장 · gpt-image-1 (medium)", "약 $0.16 ~ $0.24 (장당 $0.04~$0.06)"),
     ("이미지 4장 · dall-e-3", "약 $0.16 ~ $0.32 (장당 $0.04~$0.08)"),
@@ -198,6 +220,11 @@ class AppConfig:
         for k, v in data.items():
             if k in names and v is not None:
                 clean[k] = v
+        # v1.3.1: 기존 config.json 에 남은 gemini-2.5-flash 를 그대로 두면
+        # 404("no longer available to new users") 로 막힌다. 불러올 때 옮긴다.
+        if "llm_model" in clean:
+            clean["llm_model"] = migrate_gemini_model(
+                clean.get("llm_provider", ""), clean["llm_model"])
         return cls(**clean)
 
     def save(self, path: Optional[str] = None) -> str:
@@ -242,9 +269,16 @@ class AppConfig:
 
     @property
     def model_name(self) -> str:
-        if self.llm_model.strip():
-            return self.llm_model.strip()
-        return (LLM_MODELS.get(self.llm_provider) or ["demo-writer"])[0]
+        """지금 대본 제공자에 맞는 모델 이름(비었거나 어긋나면 제공자 기본값)."""
+        p = (self.llm_provider or "demo").strip().lower()
+        m = self.llm_model.strip()
+        if p == "gemini" and not m.startswith("gemini"):
+            return default_llm_model("gemini")
+        if p == "openai" and not m.startswith(("gpt", "o1", "o3", "o4")):
+            return default_llm_model("openai")
+        if m:
+            return m
+        return default_llm_model(p)
 
     def resolved_output_dir(self) -> Path:
         if self.output_dir.strip():
