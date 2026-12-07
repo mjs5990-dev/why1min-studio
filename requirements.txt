@@ -6,3 +6,6 @@ numpy>=1.24.0
 requests>=2.31.0
 edge-tts>=6.1.9
 imageio-ffmpeg>=0.5.1
+
+# 테스트용 (GitHub Actions 빌드 검증에서만 사용 · 프로그램 실행에는 필요 없음)
+pytest>=8.0
