@@ -85,6 +85,10 @@ jobs:
             if (-not (Test-Path $src)) { throw "host Python 에 $f 가 없습니다: $src" }
             Copy-Item $src (Join-Path $py $f) -Force
           }
+          # Tcl/Tk 가 의존하는 주변 DLL(zlib·vcruntime 등)을 빠짐없이 가져간다.
+          # (DLLs 와 설치 루트의 모든 .dll — 이름이 같으면 덮어쓴다)
+          Copy-Item (Join-Path $host_ 'DLLs\*.dll') $py -Force
+          Copy-Item (Join-Path $host_ '*.dll') $py -Force -ErrorAction SilentlyContinue
 
           $tkSrc = Join-Path $host_ 'Lib\tkinter'
           $tclSrc = Join-Path $host_ 'tcl'
@@ -157,7 +161,15 @@ jobs:
         run: |
           $py = 'dist_embed\python\python.exe'
           & $py -c "import sys, tkinter, customtkinter, edge_tts, PIL, numpy, requests, imageio_ffmpeg; print('IMPORTS OK', sys.version)"
-          if ($LASTEXITCODE -ne 0) { throw 'embeddable python import 검사 실패' }
+          if ($LASTEXITCODE -ne 0) {
+            Write-Output 'IMPORT CHECK FAILED — 진단 정보'
+            Get-ChildItem 'dist_embed\python' -Filter '*.dll' | Select-Object Name, Length | Format-Table -AutoSize
+            $host_ = (python -c "import sys; print(sys.base_prefix)" | Select-Object -Last 1).Trim()
+            Get-ChildItem (Join-Path $host_ 'DLLs') | Select-Object Name, Length | Format-Table -AutoSize
+            python -m pip install --quiet pefile
+            python tools/pe_imports.py "$host_\DLLs\_tkinter.pyd" "$host_\DLLs\tcl86t.dll" "$host_\DLLs\tk86t.dll"
+            throw 'embeddable python import 검사 실패'
+          }
           & $py -c "import tkinter; r = tkinter.Tk(); r.withdraw(); r.update(); r.destroy(); print('TK WINDOW OK')"
           if ($LASTEXITCODE -ne 0) { throw 'embeddable python Tk 창 생성 실패' }
           if (Test-Path 'dist_embed\python\Lib\site-packages\pyinstaller') { throw 'pyinstaller 가 섞여 있습니다' }
