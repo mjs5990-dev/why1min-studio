@@ -118,7 +118,7 @@ def _smoke_test() -> int:
     def _config_example():
         from pathlib import Path as P
 
-        from why1min import app_dir
+        from why1min.config import app_dir
 
         p = app_dir() / "config.example.json"
         if not p.exists():
