@@ -1,0 +1,8 @@
+# Why1Min Studio v1.0 - 필수 패키지
+# 설치: 더블클릭_설치_및_실행.bat 더블클릭 (이 목록을 자동 설치합니다)
+customtkinter>=5.2.2
+Pillow>=10.0.0
+numpy>=1.24.0
+requests>=2.31.0
+edge-tts>=6.1.9
+imageio-ffmpeg>=0.5.1
