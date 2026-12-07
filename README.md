@@ -68,17 +68,19 @@ python app.py
    `pythonw.exe` 실행까지 검증 (한글 경로 설치도 정보용으로 확인)
 9. 성공하면 **Release `v1.3`** 에 `Why1Min_Studio_Setup.exe` 업로드 + `releases/latest` HTTP 200 확인
 
-로컬 빌드 (Windows):
+로컬 빌드 (Windows): `build-exe.yml` 의 단계를 PowerShell 에서 그대로 실행하면 됩니다(워크플로 스크립트 참고).
 
 ```bat
-pip install -r requirements.txt pyinstaller
-pyinstaller --noconfirm --clean Why1Min_Studio.spec
-dist\Why1Min_Studio\Why1Min_Studio.exe --smoke-test
+:: 1) 테스트
+pip install -r requirements.txt
+python -m pytest tests -q --ignore=tests/test_gui_smoke.py
+:: 2) embeddable 파이썬 + tkinter + 패키지 + app 폴더 → dist_embed\  (워크플로 3~6단계)
+:: 3) 설치 파일
 "C:\Program Files (x86)\Inno Setup 6\ISCC.exe" installer.iss
 ```
 
-> onefile(`--onefile`) 은 실행마다 `%TEMP%\_MEIxxxx` 에 수천 개 파일을 풀어
-> `Failed to extract _tcl_data\tzdata\... : failed to open archive file!` 오류가 날 수 있어 더 이상 쓰지 않습니다.
+> PyInstaller(`--onefile` · `--onedir`)는 실행할 때 아카이브를 열기 때문에
+> `Failed to extract script from archive!` · `failed to open archive file!` 오류가 날 수 있어 v1.3 에서 완전히 뺐습니다.
 
 ## 구성
 
@@ -88,8 +90,8 @@ dist\Why1Min_Studio\Why1Min_Studio.exe --smoke-test
 | `gui.py` | CustomTkinter 화면 |
 | `why1min/` | 대본·이미지·TTS·자막·렌더 파이프라인 |
 | `assets/` | Pretendard 폰트, 샘플 이미지, 효과음, 내장 BGM |
-| `Why1Min_Studio.spec` | PyInstaller 빌드 스펙 (onedir) |
-| `installer.iss` | Inno Setup 설치 파일 스크립트 |
+| `requirements-embed.txt` | 설치 폴더의 embeddable 파이썬에 넣는 패키지 목록 |
+| `installer.iss` | Inno Setup 설치 파일 스크립트 (pythonw.exe + app\app.py 실행) |
 | `tests/` | 단위 테스트 |
 
 ## 라이선스·고지
