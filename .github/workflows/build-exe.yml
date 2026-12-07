@@ -254,23 +254,40 @@ jobs:
           Write-Output "installed app (pythonw.exe) exit code: $($w.ExitCode)"
           if ($w.ExitCode -ne 0) { throw '설치본 pythonw.exe 스모크 테스트 실패' }
 
-      # ------------- 8. 한글 경로 설치 정보 (사용자 PC 의 한글 계정 폴더 대비)
+      # ------------- 8. 한글·공백 경로 설치 확인 (사용자 PC 의 한글 계정 폴더 대비)
       - name: Korean path install check (정보용)
         continue-on-error: true
         shell: pwsh
         run: |
-          $target = Join-Path $env:RUNNER_TEMP '한글 사용자\설치 폴더\Why1MinStudio'
+          $ko = Join-Path $env:RUNNER_TEMP '한글 사용자'
+          $target = Join-Path $ko '설치 폴더\Why1MinStudio'
           $installLog = Join-Path $env:RUNNER_TEMP 'install-ko.log'
-          if (Test-Path (Join-Path $env:RUNNER_TEMP '한글 사용자')) { Remove-Item (Join-Path $env:RUNNER_TEMP '한글 사용자') -Recurse -Force }
+          if (Test-Path $ko) { Remove-Item $ko -Recurse -Force }
           $p = Start-Process -FilePath '.\dist\installer\Why1Min_Studio_Setup.exe' `
-            -ArgumentList @('/VERYSILENT', '/SUPPRESSMSGBOXES', '/NORESTART', '/SP-', "/DIR=$target", "/LOG=$installLog") `
+            -ArgumentList @('/VERYSILENT', '/SUPPRESSMSGBOXES', '/NORESTART', '/SP-', "/DIR=`"$target`"", "/LOG=`"$installLog`"") `
             -Wait -PassThru
-          Write-Output "installer exit code: $($p.ExitCode)"
+          Write-Output "한글 경로 installer exit code: $($p.ExitCode)"
+          if (-not (Test-Path (Join-Path $target 'python\python.exe'))) {
+            Write-Output "한글 경로에 설치되지 않았습니다: $target"
+            if (Test-Path $installLog) { Get-Content $installLog -Tail 30 }
+            exit 1
+          }
           $log = Join-Path $env:APPDATA 'Why1MinStudio\smoke_test.log'
           if (Test-Path $log) { Remove-Item $log -Force }
           & (Join-Path $target 'python\python.exe') (Join-Path $target 'app\app.py') --smoke-test
-          Write-Output "한글 경로 설치본 exit code: $LASTEXITCODE"
+          $code = $LASTEXITCODE
           if (Test-Path $log) { Get-Content $log -Encoding UTF8 }
+          Write-Output "한글 경로 설치본 (python.exe) exit code: $code"
+          if ($code -ne 0) { exit 1 }
+
+          if (Test-Path $log) { Remove-Item $log -Force }
+          $appPy = Join-Path $target 'app\app.py'
+          $w = Start-Process -FilePath (Join-Path $target 'python\pythonw.exe') `
+            -ArgumentList "`"$appPy`" --smoke-test" `
+            -Wait -PassThru
+          Write-Output "한글 경로 설치본 (pythonw.exe) exit code: $($w.ExitCode)"
+          if ($w.ExitCode -ne 0) { exit 1 }
+          Write-Output 'KOREAN PATH: PASS'
 
       - name: Upload installer artifact
         uses: actions/upload-artifact@v4
