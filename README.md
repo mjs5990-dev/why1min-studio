@@ -1,21 +1,27 @@
-# Why1Min Studio (왜 그런지 1분 스튜디오) · Windows 단일 실행 파일
+# Why1Min Studio (왜 그런지 1분 스튜디오) · Windows 설치 파일
 
 주제 한 줄을 넣으면 **대본 → 이미지 → 음성 → 자막 → 1080×1920 쇼츠 MP4**까지 한 번에 만드는 Windows 프로그램입니다.
-이 저장소는 그 프로그램을 **Windows용 exe 하나로 자동 빌드해 배포**하는 곳입니다.
+이 저장소는 그 프로그램을 **Windows 설치 파일(Setup.exe)로 자동 빌드해 배포**하는 곳입니다.
 
-## 바로 받기 (설치 프로그램 없음)
+## 바로 받기
 
-**⬇ [Why1Min_Studio.exe 다운로드](https://github.com/mjs5990-dev/why1min-studio/releases/latest/download/Why1Min_Studio.exe)**
+**⬇ [Why1Min_Studio_Setup.exe 다운로드](https://github.com/mjs5990-dev/why1min-studio/releases/latest/download/Why1Min_Studio_Setup.exe)** (59 MB)
 
-1. 위 링크를 PC 브라우저에서 클릭 → `Why1Min_Studio.exe` 저장
-2. 받은 파일을 **더블클릭**
-3. **"Windows의 PC 보호"** 창이 뜨면 → **추가 정보** → **실행** (아래 설명 참고)
+1. 위 링크를 PC 브라우저에서 클릭 → `Why1Min_Studio_Setup.exe` 저장
+2. 받은 파일을 **더블클릭** → 설치 마법사에서 **[다음]** 만 누르면 끝
+   - **관리자 권한 없이** 설치됩니다 (`%LOCALAPPDATA%\Why1MinStudio`)
+   - 마지막 화면의 **"Why1Min Studio 바로 실행"** 체크 그대로 두고 **[마침]**
+3. 바탕화면·시작 메뉴의 **Why1Min Studio** 로 언제든 실행
 
-Python 설치, pip, 압축 해제 모두 필요 없습니다. exe 하나에 폰트·샘플 이미지·효과음·BGM·ffmpeg가 들어 있습니다.
+Python 설치, pip, ffmpeg 설치 모두 필요 없습니다. 폰트·샘플 이미지·효과음·BGM·ffmpeg가 설치 폴더에 함께 들어 있습니다.
+
+> v1.1 의 단일 exe(`Why1Min_Studio.exe`)는 실행할 때마다 임시 폴더에 압축을 풀어
+> `Failed to extract _tcl_data\tzdata\... : failed to open archive file!` 오류가 날 수 있어
+> v1.2 부터는 설치형(onedir + Inno Setup)으로 바뀌었습니다. [v1.1 릴리스](https://github.com/mjs5990-dev/why1min-studio/releases/tag/v1.1) 는 그대로 남아 있습니다.
 
 ## 처음 실행할 때
 
-- 첫 실행은 exe가 자기 내용을 임시 폴더에 푸는 동안 **5~20초** 걸릴 수 있습니다. 두 번째부터는 조금 빨라집니다.
+- 첫 화면이 **1초대**에 뜨고, 이후 실행마다 압축을 풀지 않아 훨씬 가볍습니다.
 - 설정과 API 키는 `%APPDATA%\Why1MinStudio\config.json` 에 저장됩니다(키는 화면에 `sk-....abcd`처럼 가려서 표시).
 - 완성된 영상은 기본적으로 `내 PC\Videos\Why1Min\` 에 저장됩니다. 저장 폴더는 설정 탭에서 바꿀 수 있습니다.
 - API 키 없이도 **데모 대본 + 내장 샘플 이미지**로 렌더까지 해 볼 수 있습니다. AI 대본/이미지를 쓰려면 설정 탭에 OpenAI 또는 Gemini 키를 넣으세요.
@@ -23,7 +29,7 @@ Python 설치, pip, 압축 해제 모두 필요 없습니다. exe 하나에 폰�
 
 ## Windows SmartScreen 안내
 
-이 exe는 코드 서명(유료 인증서)이 없어서, 처음 받은 파일을 실행할 때 Windows가
+이 프로그램은 코드 서명(유료 인증서)이 없어서, 처음 받은 설치 파일을 실행할 때 Windows가
 **"Windows의 PC 보호 — PC를 보호했습니다"** 라는 파란 창을 띄울 수 있습니다.
 이것은 바이러스 판정이 아니라 "서명 없는 새 파일"에 대한 기본 경고입니다.
 
@@ -72,7 +78,8 @@ dist\Why1Min_Studio\Why1Min_Studio.exe --smoke-test
 | `gui.py` | CustomTkinter 화면 |
 | `why1min/` | 대본·이미지·TTS·자막·렌더 파이프라인 |
 | `assets/` | Pretendard 폰트, 샘플 이미지, 효과음, 내장 BGM |
-| `Why1Min_Studio.spec` | PyInstaller 빌드 스펙 |
+| `Why1Min_Studio.spec` | PyInstaller 빌드 스펙 (onedir) |
+| `installer.iss` | Inno Setup 설치 파일 스크립트 |
 | `tests/` | 단위 테스트 |
 
 ## 라이선스·고지
