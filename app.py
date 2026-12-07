@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Why1Min Studio 실행 진입점.
+r"""Why1Min Studio 실행 진입점.
 
 - 바로가기 더블클릭(설치본: `python\pythonw.exe app\app.py`): 화면 실행
 - `python.exe app.py --smoke-test`: 빌드 검사용. 화면·에셋·ffmpeg 초기화를 확인하고
