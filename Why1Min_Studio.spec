@@ -1,8 +1,15 @@
 # -*- mode: python ; coding: utf-8 -*-
-"""Why1Min Studio 단일 exe 빌드 스펙.
+"""Why1Min Studio onedir 빌드 스펙 (v1.2).
 
 빌드: pyinstaller --noconfirm --clean Why1Min_Studio.spec
-결과: dist/Why1Min_Studio.exe (onefile, 창 모드)
+결과: dist/Why1Min_Studio/Why1Min_Studio.exe  (onedir, 창 모드)
+      → installer.iss 가 이 폴더를 묶어 Why1Min_Studio_Setup.exe 를 만든다.
+
+v1.1 까지는 onefile 이어서 실행할 때마다 %TEMP%\\_MEIxxxx 에 수천 개 파일을
+풀었고, 그 과정이 보안 프로그램·경로 제한에 걸려
+`Failed to extract _tcl_data\\tzdata\\... : failed to open archive file!`
+오류가 났다. onedir 는 설치할 때 한 번만 파일을 쓰고 실행 시 압축 해제를 하지
+않으므로 이 오류가 원천적으로 사라지고, 실행도 1초대로 빨라진다.
 """
 from PyInstaller.utils.hooks import collect_all
 
@@ -56,20 +63,28 @@ pyz = PYZ(a.pure)
 exe = EXE(
     pyz,
     a.scripts,
-    a.binaries,
-    a.datas,
     [],
+    exclude_binaries=True,
     name="Why1Min_Studio",
     debug=False,
     bootloader_ignore_signals=False,
     strip=False,
     upx=False,
-    upx_exclude=[],
-    runtime_tmpdir=None,
     console=False,          # GUI 앱: 콘솔 창 없이 실행
     disable_windowed_traceback=False,
     argv_emulation=False,
     target_arch=None,
     codesign_identity=None,
     entitlements_file=None,
+    icon="assets/app.ico",
+)
+
+coll = COLLECT(
+    exe,
+    a.binaries,
+    a.datas,
+    strip=False,
+    upx=False,
+    upx_exclude=[],
+    name="Why1Min_Studio",
 )

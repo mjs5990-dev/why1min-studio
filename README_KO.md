@@ -1,4 +1,4 @@
-# Why1Min Studio v1.1
+# Why1Min Studio v1.2
 
 **주제 한 줄만 넣으면, '왜 그런지 1분' 쇼츠 한 편이 완성됩니다.**
 
@@ -10,6 +10,14 @@
 - 소리: 장면 전환 whoosh, 반전 boom·riser·ding, 자막 pop, BGM 자동 덕킹
 - 음량: **-14 LUFS** (유튜브 쇼츠 표준)
 - 길이: 30~45초 (대본 6줄)
+
+## v1.2 에서 달라진 것
+
+1. **설치 파일(Setup.exe) 하나로 설치합니다.** 바탕화면·시작 메뉴 바로가기가 생기고,
+   **관리자 권한 없이** 내 계정 폴더에 설치됩니다.
+2. **`failed to open archive file` 오류가 사라졌습니다.** 실행할 때마다 임시 폴더에 압축을 풀던
+   onefile 방식을 설치형(onedir)으로 바꿨습니다. 첫 화면이 1초대로 뜨고(v1.1 은 5~20초),
+   보안 프로그램·경로 제한에 걸려 실행이 막히는 일이 없어졌습니다.
 
 ## v1.1 에서 달라진 것
 
@@ -25,20 +33,22 @@
    마지막 나레이션이 "…구독과 좋아요, 부탁드립니다!" 로 끝나고, 그 말이 나오는 순간
    빨간 **구독 · 좋아요** 배지가 화면에 뜹니다. (설정 탭에서 끌 수 있습니다.)
 
-## 1. 설치와 실행 (처음 한 번, 2~5분)
+## 1. 설치와 실행 (처음 한 번, 1분)
 
-1. 압축을 풉니다. (폴더째 아무 곳에나 두면 됩니다. 한글·공백 경로도 됩니다.)
-2. 폴더 안의 **`더블클릭_설치_및_실행.bat`** 하나만 더블클릭합니다.
-3. Python 3.10 이상이 없으면 `winget` 으로 Python 3.12 설치를 자동 시도합니다.
-   자동 설치가 안 되면 안내가 나오니 https://www.python.org/downloads/ 에서 설치하세요.
-   (설치 화면에서 **Add python.exe to PATH** 체크)
-4. 검은 창이 준비 폴더(`app\.venv`)를 만들고 필요한 패키지와 ffmpeg(imageio-ffmpeg)를 자동으로 받습니다.
-5. 준비가 끝나면 프로그램 화면이 열립니다.
+1. `Why1Min_Studio_Setup.exe` 를 더블클릭합니다.
+   (다운로드: https://github.com/mjs5990-dev/why1min-studio/releases/latest/download/Why1Min_Studio_Setup.exe)
+2. 설치 마법사에서 **[다음]** 만 누르면 됩니다. **관리자 권한은 필요 없습니다.**
+   (내 계정 폴더 `%LOCALAPPDATA%\Why1MinStudio` 에 설치됩니다.)
+3. 마지막 화면의 **"Why1Min Studio 바로 실행"** 체크를 그대로 두고 **[마침]**.
+4. 바탕화면·시작 메뉴의 **Why1Min Studio** 바로가기로 언제든 실행합니다.
 
-> ffmpeg 를 따로 설치할 필요가 없습니다.
-> 오류가 나면 검은 창이 바로 닫히지 않고 메시지를 보여 주고 멈춥니다.
+> Python 설치, 압축 풀기, ffmpeg 설치는 모두 필요 없습니다(프로그램 안에 들어 있습니다).
 > Windows SmartScreen 이 "알 수 없는 앱"이라며 막으면 [추가 정보] → [실행] 을 누르면 됩니다.
-> "이 파일을 열지 못하게 막았습니다" 가 뜨면 bat 파일 우클릭 → 속성 → [차단 해제] 체크 후 다시 실행하세요.
+> 지우려면 **설정 → 앱 → Why1Min Studio → 제거** (설정·렌더 결과물은 남습니다).
+>
+> v1.1 의 `Failed to extract _tcl_data\tzdata\... : failed to open archive file!` 오류는
+> 실행할 때마다 압축을 푸는 onefile 방식 때문에 생겼습니다. v1.2 부터는 설치형(onedir)이라
+> 이 과정이 없고, 첫 화면도 1초대로 뜹니다.
 
 ## 2. 첫 영상 (키 없이, 2분)
 
@@ -159,17 +169,18 @@
 ## 9. 폴더 구조
 
 ```
-Why1Min_Studio_v1.1\
-  더블클릭_설치_및_실행.bat   ← 이것만 더블클릭
-  사용법.txt                 ← 3줄 요약
-  app\                       ← 프로그램 본체 (열 필요 없음)
-    app.py  gui.py  cli.py
-    why1min\                 ← 대본·이미지·음성·렌더·믹스 모듈
-    assets\                  ← 폰트, BGM, 효과음 5종, 샘플 이미지 4장
-    tests\                   ← 단위 테스트(pytest)
-    requirements.txt / requirements-optional.txt
-    README_KO.md
-    .venv\                   ← 첫 실행 때 자동 생성
+C:\Users\<내 계정>\AppData\Local\Why1MinStudio\   ← 설치 위치 (바로가기로만 실행)
+  Why1Min_Studio.exe      ← 프로그램 본체
+  _internal\              ← 폰트·BGM·효과음·샘플·ffmpeg·파이썬 런타임 (열 필요 없음)
+  사용설명서.md
+src\ (저장소)\            ← 소스에서 직접 쓰는 경우
+  더블클릭_설치_및_실행.bat   ← 소스용: Python 확인 후 화면까지 한 번에
+  app.py  gui.py  cli.py
+  why1min\            ← 대본·이미지·음성·렌더·믹스 모듈
+  assets\             ← 폰트, BGM, 효과음 5종, 샘플 이미지 4장, 앱 아이콘
+  tests\              ← 단위 테스트(pytest)
+  requirements.txt / requirements-optional.txt
+  README_KO.md
 ```
 
 명령줄로도 만들 수 있습니다.
@@ -191,4 +202,4 @@ app\.venv\Scripts\python app\cli.py --check
 
 ---
 
-v1.1 · 2026-12
+v1.2 · 2026-12

@@ -47,17 +47,22 @@ python app.py
 
 1. Python 3.12 + `requirements.txt` + `pyinstaller` 설치
 2. `tests/` 단위 테스트(GUI 제외) 실행
-3. `Why1Min_Studio.spec` 으로 **onefile / windowed** exe 빌드
-4. 빌드된 exe를 `--smoke-test` 로 실행해 import·에셋·폰트·ffmpeg·화면 초기화 확인
-5. 성공하면 **Release `v1.1`** 에 `Why1Min_Studio.exe` 업로드
+3. `Why1Min_Studio.spec` 으로 **onedir / windowed** 빌드 (`dist\Why1Min_Studio\Why1Min_Studio.exe`)
+4. 빌드된 앱을 `--smoke-test` 로 실행해 import·에셋·폰트·ffmpeg·화면 초기화 확인
+5. `ISCC.exe installer.iss` 로 **`dist\installer\Why1Min_Studio_Setup.exe`** 생성
+6. 성공하면 **Release `v1.2`** 에 `Why1Min_Studio_Setup.exe` 업로드
 
-로컬 빌드:
+로컬 빌드 (Windows):
 
 ```bat
 pip install -r requirements.txt pyinstaller
 pyinstaller --noconfirm --clean Why1Min_Studio.spec
-dist\Why1Min_Studio.exe --smoke-test
+dist\Why1Min_Studio\Why1Min_Studio.exe --smoke-test
+"C:\Program Files (x86)\Inno Setup 6\ISCC.exe" installer.iss
 ```
+
+> onefile(`--onefile`) 은 실행마다 `%TEMP%\_MEIxxxx` 에 수천 개 파일을 풀어
+> `Failed to extract _tcl_data\tzdata\... : failed to open archive file!` 오류가 날 수 있어 더 이상 쓰지 않습니다.
 
 ## 구성
 

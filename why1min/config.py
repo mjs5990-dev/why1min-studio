@@ -18,7 +18,7 @@ from typing import Any, Dict, List, Optional, Tuple
 
 APP_NAME = "Why1Min Studio"
 APP_NAME_KO = "왜 그런지 1분 스튜디오"
-VERSION = "1.1.0"
+VERSION = "1.2.0"
 
 W, H, FPS = 1080, 1920, 30
 LOUDNESS_LUFS = -14.0
