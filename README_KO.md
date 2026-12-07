@@ -1,4 +1,4 @@
-# Why1Min Studio v1.2
+# Why1Min Studio v1.3
 
 **주제 한 줄만 넣으면, '왜 그런지 1분' 쇼츠 한 편이 완성됩니다.**
 
@@ -11,13 +11,21 @@
 - 음량: **-14 LUFS** (유튜브 쇼츠 표준)
 - 길이: 30~45초 (대본 6줄)
 
+## v1.3 에서 달라진 것
+
+1. **PyInstaller 를 완전히 뺐습니다.** 프로그램 안에 **공식 Python 3.12(64-bit)** 이 들어 있고,
+   실행은 그 안의 `python.exe` / `pythonw.exe` 가 `app.py` 를 직접 읽어서 합니다.
+   - 아카이브를 여는 과정이 없어 **`Failed to extract script from archive!` 오류가 날 수 없습니다.**
+   - 실행 파일이 **Python Software Foundation 서명 바이너리**라, 백신이 막던 문제가 크게 줄어듭니다.
+2. 설치 폴더가 `python\`(런타임)과 `app\`(프로그램·에셋·ffmpeg)으로 나뉩니다. 바탕화면·시작 메뉴
+   바로가기는 그대로 **Why1Min Studio** 하나입니다.
+
 ## v1.2 에서 달라진 것
 
 1. **설치 파일(Setup.exe) 하나로 설치합니다.** 바탕화면·시작 메뉴 바로가기가 생기고,
    **관리자 권한 없이** 내 계정 폴더에 설치됩니다.
 2. **`failed to open archive file` 오류가 사라졌습니다.** 실행할 때마다 임시 폴더에 압축을 풀던
-   onefile 방식을 설치형(onedir)으로 바꿨습니다. 첫 화면이 1초대로 뜨고(v1.1 은 5~20초),
-   보안 프로그램·경로 제한에 걸려 실행이 막히는 일이 없어졌습니다.
+   onefile 방식을 설치형(onedir)으로 바꿨습니다.
 
 ## v1.1 에서 달라진 것
 
@@ -46,9 +54,9 @@
 > Windows SmartScreen 이 "알 수 없는 앱"이라며 막으면 [추가 정보] → [실행] 을 누르면 됩니다.
 > 지우려면 **설정 → 앱 → Why1Min Studio → 제거** (설정·렌더 결과물은 남습니다).
 >
-> v1.1 의 `Failed to extract _tcl_data\tzdata\... : failed to open archive file!` 오류는
-> 실행할 때마다 압축을 푸는 onefile 방식 때문에 생겼습니다. v1.2 부터는 설치형(onedir)이라
-> 이 과정이 없고, 첫 화면도 1초대로 뜹니다.
+> `Failed to extract ... from archive!` 오류는 v1.1 이 실행할 때마다 압축을 풀던(onefile)
+> 방식 때문에 생겼습니다. v1.3 부터는 PyInstaller 를 쓰지 않고 **공식 Python 3.12** 를 그대로
+> 설치해 실행하므로, 압축을 푸는 과정 자체가 없습니다.
 
 ## 2. 첫 영상 (키 없이, 2분)
 
@@ -154,41 +162,44 @@
 
 | 증상 | 해결 |
 |---|---|
-| 창이 안 열림 | 같은 창에 남은 메시지를 확인. `app\.venv\Scripts\python app.py` 로 직접 실행해 보기 |
-| Python 을 못 찾음 | 창을 닫고 다시 더블클릭(설치 직후 PATH 반영). 안 되면 python.org 에서 3.12 설치 |
-| 패키지 설치 실패 | 인터넷 확인 후 다시 더블클릭. `app\.venv\Scripts\pip install -r app\requirements.txt` |
-| ffmpeg를 찾지 못함 | `app\.venv\Scripts\pip install --force-reinstall imageio-ffmpeg` |
+| 창이 안 열림 | `%APPDATA%\Why1MinStudio\error.log` 확인. 설치 폴더에서 `python\python.exe app\app.py --smoke-test` 로 점검 |
+| 바탕화면 아이콘을 눌렀는데 아무 반응 없음 | 설치 폴더의 `python\pythonw.exe` 와 `app\app.py` 가 있는지 확인. 없으면 설치 파일을 다시 실행 |
+| 백신이 막음 | `python\python.exe` 는 공식 파이썬 서명 바이너리입니다. 예외/허용에 설치 폴더(`%LOCALAPPDATA%\Why1MinStudio`)를 추가 |
+| ffmpeg를 찾지 못함 | 설치 폴더의 `app\tools\ffmpeg.exe` 가 있는지 확인. 없으면 설치 파일을 다시 실행 |
 | 음성 합성 실패 | 인터넷 연결 확인(Edge TTS는 온라인). 잠시 후 다시 |
 | API 401 / 429 | 키 오타·만료 / 무료 한도. [설정]에서 다시 입력하거나 잠시 후 |
 | BGM 이 안 들림 | 설정의 'BGM 넣기' 와 'BGM 크기' 확인. '선명하게' 로 한 번 시험 |
 | BGM 파일 오류 | mp3·wav·m4a 인지 확인. 설정에서 '기본' 버튼으로 되돌리기 |
-| 글자가 깨짐 | `app\assets` 의 Pretendard 폰트 4개가 있는지 확인 |
-| 'customtkinter' / tkinter 오류 | Python 설치 때 tcl/tk 구성 요소가 빠진 경우입니다. Python 3.12 를 다시 설치하며 Repair → tcl/tk 체크 |
+| 글자가 깨짐 | 설치 폴더의 `app\assets` 에 Pretendard 폰트 4개가 있는지 확인 |
 | 렌더가 느림 | 다른 프로그램을 닫기. 30초 영상은 보통 2~4분 |
 
 ## 9. 폴더 구조
 
 ```
 C:\Users\<내 계정>\AppData\Local\Why1MinStudio\   ← 설치 위치 (바로가기로만 실행)
-  Why1Min_Studio.exe      ← 프로그램 본체
-  _internal\              ← 폰트·BGM·효과음·샘플·ffmpeg·파이썬 런타임 (열 필요 없음)
+  python\                 ← 공식 Python 3.12 + pip 패키지 + tkinter/tcl (열 필요 없음)
+    pythonw.exe           ← 바로가기가 실행하는 파일
+  app\                    ← 프로그램 본체
+    app.py  gui.py  cli.py
+    why1min\             ← 대본·이미지·음성·렌더·믹스 모듈
+    assets\              ← 폰트, BGM, 효과음 5종, 샘플 이미지 4장, 앱 아이콘
+    tools\ffmpeg.exe     ← 영상 합성용 ffmpeg (따로 설치하지 않아도 됨)
+    config.example.json  README_KO.md
   사용설명서.md
 src\ (저장소)\            ← 소스에서 직접 쓰는 경우
-  더블클릭_설치_및_실행.bat   ← 소스용: Python 확인 후 화면까지 한 번에
   app.py  gui.py  cli.py
-  why1min\            ← 대본·이미지·음성·렌더·믹스 모듈
-  assets\             ← 폰트, BGM, 효과음 5종, 샘플 이미지 4장, 앱 아이콘
-  tests\              ← 단위 테스트(pytest)
-  requirements.txt / requirements-optional.txt
+  why1min\  assets\  tests\
+  requirements.txt / requirements-embed.txt / requirements-optional.txt
+  installer.iss          ← Inno Setup 설치 파일 스크립트
   README_KO.md
 ```
 
 명령줄로도 만들 수 있습니다.
 
 ```
-app\.venv\Scripts\python app\cli.py --topic "비 오는 날 유독 졸린 이유" --no-bgm --no-cta
-app\.venv\Scripts\python app\cli.py --bgm-file "D:\music\bgm.mp3" --bgm-gain clear
-app\.venv\Scripts\python app\cli.py --check
+설치폴더\python\python.exe 설치폴더\app\cli.py --topic "비 오는 날 유독 졸린 이유" --no-bgm --no-cta
+설치폴더\python\python.exe 설치폴더\app\cli.py --bgm-file "D:\music\bgm.mp3" --bgm-gain clear
+설치폴더\python\python.exe 설치폴더\app\cli.py --check
 ```
 
 ## 10. 꼭 알아 두세요
@@ -202,4 +213,4 @@ app\.venv\Scripts\python app\cli.py --check
 
 ---
 
-v1.2 · 2026-12
+v1.3 · 2026-12

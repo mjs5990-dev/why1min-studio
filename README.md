@@ -5,7 +5,7 @@
 
 ## 바로 받기
 
-**⬇ [Why1Min_Studio_Setup.exe 다운로드](https://github.com/mjs5990-dev/why1min-studio/releases/latest/download/Why1Min_Studio_Setup.exe)** (59 MB)
+**⬇ [Why1Min_Studio_Setup.exe 다운로드](https://github.com/mjs5990-dev/why1min-studio/releases/latest/download/Why1Min_Studio_Setup.exe)**
 
 1. 위 링크를 PC 브라우저에서 클릭 → `Why1Min_Studio_Setup.exe` 저장
 2. 받은 파일을 **더블클릭** → 설치 마법사에서 **[다음]** 만 누르면 끝
@@ -13,11 +13,13 @@
    - 마지막 화면의 **"Why1Min Studio 바로 실행"** 체크 그대로 두고 **[마침]**
 3. 바탕화면·시작 메뉴의 **Why1Min Studio** 로 언제든 실행
 
-Python 설치, pip, ffmpeg 설치 모두 필요 없습니다. 폰트·샘플 이미지·효과음·BGM·ffmpeg가 설치 폴더에 함께 들어 있습니다.
+Python 설치, pip, ffmpeg 설치 모두 필요 없습니다. 폰트·샘플 이미지·효과음·BGM·ffmpeg·**공식 Python 3.12 런타임**이 설치 폴더에 함께 들어 있습니다.
 
-> v1.1 의 단일 exe(`Why1Min_Studio.exe`)는 실행할 때마다 임시 폴더에 압축을 풀어
-> `Failed to extract _tcl_data\tzdata\... : failed to open archive file!` 오류가 날 수 있어
-> v1.2 부터는 설치형(onedir + Inno Setup)으로 바뀌었습니다. [v1.1 릴리스](https://github.com/mjs5990-dev/why1min-studio/releases/tag/v1.1) 는 그대로 남아 있습니다.
+> v1.1 의 단일 exe(`Why1Min_Studio.exe`)와 v1.2 의 onedir exe 는 결국 PyInstaller 가 만든
+> 부트로더라서, 학교 PC 에서 `Failed to extract script from archive!` 로 막힐 수 있었습니다.
+> **v1.3 은 PyInstaller 를 완전히 빼고 공식 python.org 의 Python 3.12(embeddable)를 설치해
+> `python\pythonw.exe app\app.py` 로 실행**합니다. 아카이브를 여는 과정이 없습니다.
+> [v1.1](https://github.com/mjs5990-dev/why1min-studio/releases/tag/v1.1) · [v1.2](https://github.com/mjs5990-dev/why1min-studio/releases/tag/v1.2) 릴리스는 그대로 남아 있습니다.
 
 ## 처음 실행할 때
 
@@ -49,14 +51,22 @@ python app.py
 
 ## 빌드 (GitHub Actions)
 
-`.github/workflows/build-exe.yml` 이 `windows-latest` 에서 다음을 자동으로 합니다.
+`.github/workflows/build-exe.yml` 이 `windows-latest` 에서 다음을 자동으로 합니다. **PyInstaller 는 쓰지 않습니다.**
 
-1. Python 3.12 + `requirements.txt` + `pyinstaller` 설치
+1. Python 3.12 + `requirements.txt` 설치 (테스트·tkinter 원본용)
 2. `tests/` 단위 테스트(GUI 제외) 실행
-3. `Why1Min_Studio.spec` 으로 **onedir / windowed** 빌드 (`dist\Why1Min_Studio\Why1Min_Studio.exe`)
-4. 빌드된 앱을 `--smoke-test` 로 실행해 import·에셋·폰트·ffmpeg·화면 초기화 확인
-5. `ISCC.exe installer.iss` 로 **`dist\installer\Why1Min_Studio_Setup.exe`** 생성
-6. 성공하면 **Release `v1.2`** 에 `Why1Min_Studio_Setup.exe` 업로드
+3. **python.org 의 Python 3.12 embeddable zip(64-bit)** 을 `dist_embed\python\` 에 풀고,
+   러너의 표준 Python 에서 `_tkinter.pyd` · `tcl86t.dll` · `tk86t.dll` · `Lib\tkinter` · `tcl\` 을 복사
+   (embeddable 에는 tkinter 가 빠져 있음). `python312._pth` 에 `Lib`, `Lib\site-packages`, `..\app`,
+   `import site` 를 넣어 site-packages 가 동작하게 함
+4. `pip install --target dist_embed\python\Lib\site-packages -r requirements-embed.txt`
+   (customtkinter · Pillow · numpy · requests · edge-tts · imageio-ffmpeg)
+5. `app\` 소스·`assets\`·`config.example.json`·`tools\ffmpeg.exe` 를 `dist_embed\app\` 에 복사
+6. embeddable `python.exe` 로 **import · Tk 창 생성 · 앱 `--smoke-test`** 검증
+7. `ISCC.exe installer.iss` 로 **`dist\installer\Why1Min_Studio_Setup.exe`** 생성
+8. **`/VERYSILENT` 무인 설치 후** 설치본의 `python\python.exe app\app.py --smoke-test` 와
+   `pythonw.exe` 실행까지 검증 (한글 경로 설치도 정보용으로 확인)
+9. 성공하면 **Release `v1.3`** 에 `Why1Min_Studio_Setup.exe` 업로드 + `releases/latest` HTTP 200 확인
 
 로컬 빌드 (Windows):
 

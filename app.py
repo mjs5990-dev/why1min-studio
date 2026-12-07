@@ -1,12 +1,12 @@
 #!/usr/bin/env python3
 """Why1Min Studio 실행 진입점.
 
-- exe 더블클릭(또는 `python app.py`): 화면 실행
-- `Why1Min_Studio.exe --smoke-test`: 빌드 검사용. 화면·에셋·ffmpeg 초기화를 확인하고
+- 바로가기 더블클릭(설치본: `python\pythonw.exe app\app.py`): 화면 실행
+- `python.exe app.py --smoke-test`: 빌드 검사용. 화면·에셋·ffmpeg 초기화를 확인하고
   모두 정상이면 0, 문제가 있으면 1 을 돌려준다(GitHub Actions 빌드에서 사용).
 
 화면이 뜨지 않으면 `%APPDATA%\\Why1MinStudio\\error.log` 에 원인이 남는다.
-명령 창에서는 `python cli.py --check` 로 점검할 수 있다.
+명령 창에서는 `설치폴더\python\python.exe app\app.py --smoke-test` 로 점검할 수 있다.
 """
 from __future__ import annotations
 
@@ -178,9 +178,8 @@ def main() -> int:
     except (Exception, SystemExit) as e:  # noqa: BLE001  (gui 가 SystemExit 로 안내하는 경우도 있음)
         _fail("화면을 준비하지 못했습니다.\n\n"
               f"{e}\n\n"
-              "명령 창에서 아래를 실행해 보세요.\n"
-              "  .venv\\Scripts\\pip install -r requirements.txt\n"
-              "  .venv\\Scripts\\python app.py")
+              "설치 폴더의 python\\python.exe 로 아래를 실행해 원인을 확인할 수 있습니다.\n"
+              "  python.exe app\\app.py --smoke-test")
         return 1
     try:
         gui_main()

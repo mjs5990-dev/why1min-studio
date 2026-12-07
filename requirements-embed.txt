@@ -1,0 +1,8 @@
+# Why1Min Studio v1.3 - embeddable Python 에 실제로 설치하는 패키지
+# (pytest 등 개발용은 여기에 넣지 않는다. 설치 파일 크기를 줄이기 위함)
+customtkinter>=5.2.2
+Pillow>=10.0.0
+numpy>=1.24.0
+requests>=2.31.0
+edge-tts>=6.1.9
+imageio-ffmpeg>=0.5.1
